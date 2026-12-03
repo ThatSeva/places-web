@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Saved Places</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12171c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Places">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/DMSans.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side">
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></span>
+      <h1>Saved places</h1>
+    </div>
+    <form id="search-form" class="row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="Search places or addresses" autocomplete="off" aria-label="Search">
+      </div>
+      <button type="submit" class="primary">Search</button>
+    </form>
+    <ul id="results" hidden></ul>
+    <p id="status">Type to filter, Enter to search, right-click to add.</p>
+  </header>
+
+  <div id="panels"></div>
+
+  <form id="place-form" hidden>
+    <input type="text" id="f-name" placeholder="Name" aria-label="Name">
+    <textarea id="f-notes" placeholder="Notes (optional)" aria-label="Notes"></textarea>
+    <label class="check"><input type="checkbox" id="f-visited"> Visited</label>
+    <div id="form-extra"></div>
+    <div id="f-coords" class="coords"></div>
+    <div class="row">
+      <button type="submit" class="primary">Save place</button>
+      <button type="button" id="f-cancel">Cancel</button>
+    </div>
+  </form>
+
+  <div class="bar">
+    <div id="toolbar" class="toolbar"></div>
+    <details id="more" class="more" hidden>
+      <summary aria-label="More actions">More</summary>
+      <div id="more-menu" class="menu"></div>
+    </details>
+  </div>
+  <div class="listhead">
+    <span id="count"></span>
+    <div id="listtools" class="listtools"><button type="button" id="fit">Show all</button></div>
+  </div>
+  <ul id="list"></ul>
+</aside>
+<div id="map"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="js/libs.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
