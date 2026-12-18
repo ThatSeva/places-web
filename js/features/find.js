@@ -1,6 +1,8 @@
 // Feature: find your saved places. Typing in the search box filters your places (list and map) as you
 // type, ignoring capitals and accents; every word must match the name, notes, folder, tags or address.
 // Press Enter to search the map for an address instead. Press / anywhere to jump to the box.
+import { t } from '../core/i18n.js';
+
 const strip = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function register(app) {
@@ -19,7 +21,7 @@ export function register(app) {
     if (next.join(' ') === words.join(' ')) return;
     words = next;
     app.refresh();
-    if (words.length) { ownMessage = `Showing saved places that match. Press Enter to search the map for "${input.value.trim()}" instead.`; app.setStatus(ownMessage); }
+    if (words.length) { ownMessage = t('Showing saved places that match. Press Enter to search the map for "{query}" instead.', { query: input.value.trim() }); app.setStatus(ownMessage); }
     else if (ownMessage) { app.setStatus(''); ownMessage = ''; }
   }
 

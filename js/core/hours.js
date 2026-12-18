@@ -5,8 +5,10 @@
 // Public-holiday rules (PH) are skipped, because they cannot be evaluated here; `holidays` says so.
 // All times are read as clock times at the place; "open now" compares with this device's clock.
 
+import { t } from './i18n.js';
+
 const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];   // also the keys of their translations
 const DAY = '(?:Mo|Tu|We|Th|Fr|Sa|Su)';
 const ITEM = `(?:${DAY}(?:\\s*-\\s*${DAY})?|PH)`;
 const DAY_LIST = new RegExp(`^(${ITEM}(?:\\s*,\\s*${ITEM})*)\\s*`);
@@ -72,26 +74,28 @@ export function statusAt(parsed, date = new Date()) {
   for (let ahead = 0; ahead <= 7; ahead++) {
     const day = (d + ahead) % 7;
     const next = parsed.days[day].map(([s]) => s).filter((s) => ahead > 0 || s > m).sort((a, b) => a - b)[0];
-    if (next !== undefined) return { open: false, next: { inDays: ahead, at: clock(next), day: SHORT[day] } };
+    if (next !== undefined) return { open: false, next: { inDays: ahead, at: clock(next), day } };
   }
   return { open: false, next: null };
 }
 
 export function describeStatus(status) {
-  if (status.open) return status.until ? `Open until ${status.until}` : 'Open 24 hours';
-  if (!status.next) return 'Closed';
+  if (status.open) return status.until ? t('Open until {time}', { time: status.until }) : t('Open 24 hours');
+  if (!status.next) return t('Closed');
   const { inDays, at, day } = status.next;
-  return inDays === 0 ? `Opens today at ${at}` : inDays === 1 ? `Opens tomorrow at ${at}` : `Opens ${day} at ${at}`;
+  if (inDays === 0) return t('Opens today at {time}', { time: at });
+  if (inDays === 1) return t('Opens tomorrow at {time}', { time: at });
+  return t('Opens {day} at {time}', { day: t('day-long:' + SHORT[day]), time: at });
 }
 
 // [{ days: 'Mon-Fri', text: '09:00-18:00' }, { days: 'Sat', text: '10:00-14:00' }, { days: 'Sun', text: 'Closed' }]
 export function weeklyLines(parsed) {
-  if (parsed.always) return [{ days: 'Every day', text: 'Open 24 hours' }];
-  const texts = parsed.days.map((spans) => (spans.length ? spans.map(([s, e]) => `${clock(s)}\u2013${clock(e)}`).join(', ') : 'Closed'));
+  if (parsed.always) return [{ days: t('Every day'), text: t('Open 24 hours') }];
+  const texts = parsed.days.map((spans) => (spans.length ? spans.map(([s, e]) => `${clock(s)}\u2013${clock(e)}`).join(', ') : t('Closed')));
   const lines = [];
   for (let i = 0; i < 7; i++) {
     const last = lines[lines.length - 1];
     if (last && last.text === texts[i]) last.to = i; else lines.push({ from: i, to: i, text: texts[i] });
   }
-  return lines.map((l) => ({ days: l.from === l.to ? SHORT[l.from] : `${SHORT[l.from]}\u2013${SHORT[l.to]}`, text: l.text }));
+  return lines.map((l) => ({ days: l.from === l.to ? t(SHORT[l.from]) : `${t(SHORT[l.from])}\u2013${t(SHORT[l.to])}`, text: l.text }));
 }

@@ -6,6 +6,8 @@
 // Every parser returns [{ name, notes, url, list, lat, lng, near }]: lat/lng null when the file has
 // no coordinates; near = rough (several km) location decoded from the Google place link, or null.
 
+import { t } from '../core/i18n.js';
+
 export function parseCSV(text) {
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
   const rows = [];
@@ -114,7 +116,7 @@ export function fromGeoJSON(text, list) {
 
 export function fromKML(text, list) {
   const doc = new DOMParser().parseFromString(text, 'text/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('not valid KML');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error(t('not valid KML'));
   return [...doc.getElementsByTagName('Placemark')].map((pm) => {
     const tag = (n) => { const e = pm.getElementsByTagName(n)[0]; return e ? e.textContent : ''; };
     const [lng, lat] = clean(tag('coordinates')).split(/\s+/)[0].split(',').map(parseFloat);
@@ -129,6 +131,6 @@ export async function parseFile(file) {
   const text = await file.text();
   if (ext === 'csv') return fromCSV(text, base);
   if (ext === 'kml') return fromKML(text, base);
-  if (ext === 'json' || ext === 'geojson') return fromGeoJSON(text, base === 'Saved Places' ? 'Saved places' : base);
-  throw new Error(`Unsupported file type: .${ext}`);
+  if (ext === 'json' || ext === 'geojson') return fromGeoJSON(text, base === 'Saved Places' ? t('Saved places') : base);
+  throw new Error(t('Unsupported file type: .{ext}', { ext }));
 }

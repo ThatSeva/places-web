@@ -4,6 +4,7 @@
 // to the peek height when you pick a place from the list, so the map and its popup are visible.
 // On wide screens (a computer) this does nothing and the handle is hidden.
 import { h } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
 const STATES = ['peek', 'half', 'full'];
 
@@ -14,7 +15,7 @@ export function register(app) {
   let state = 'half';
 
   const handle = h('div', { class: 'sheet-handle', role: 'separator', 'aria-orientation': 'horizontal', tabindex: 0,
-    'aria-label': 'Resize the panel: drag, tap, or use the up and down arrow keys' }, h('span'));
+    'aria-label': t('Resize the panel: drag, tap, or use the up and down arrow keys') }, h('span'));
   aside.prepend(handle);
 
   const heights = () => ({ peek: 132, half: Math.round(window.innerHeight * 0.52), full: window.innerHeight - 64 });

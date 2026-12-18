@@ -6,6 +6,7 @@
 //   - tags shown on rows and in the details popup; a dropdown filters list and map by tag
 // The tag library is remembered in this browser; each place keeps its own `tags` array.
 import { h } from '../core/dom.js';
+import { t as tr, tn } from '../core/i18n.js';   // this file uses "t" as a variable name, so the translator is called tr here
 
 const LIBRARY_KEY = 'tags.library';
 const MODE_KEY = 'tags.mode';             // how several ticked tags combine: 'all' or 'any'
@@ -48,7 +49,7 @@ export function register(app) {
   }
 
   function renameTag(old) {
-    const next = tidy(prompt('Rename tag:', old));
+    const next = tidy(prompt(tr('Rename tag:'), old));
     if (!next || next === old) return false;
     const target = names().find((n) => n.toLowerCase() === next.toLowerCase() && n.toLowerCase() !== old.toLowerCase()) || next;
     library = [...new Set(library.map((t) => (t.toLowerCase() === old.toLowerCase() ? target : t)))];
@@ -66,8 +67,8 @@ export function register(app) {
     writeLibrary(library);
     selected.delete(name.toLowerCase());
     if (!app.store.updateWhere((p) => before.has(p.id), (p) => ({ tags: (p.tags || []).filter((t) => t.toLowerCase() !== name.toLowerCase()) }))) app.refresh();
-    app.toast(`Deleted tag "${name}"` + (before.size ? ` (removed from ${before.size} place${before.size === 1 ? '' : 's'})` : ''), {
-      action: 'Undo',
+    app.toast(tr('Deleted tag "{name}"', { name }) + (before.size ? ' ' + tn(before.size, '(removed from {n} place)', '(removed from {n} places)') : ''), {
+      action: tr('Undo'),
       host,
       onAction: () => {
         if (inLibrary) { library = [...new Set([...library, name])]; writeLibrary(library); }
@@ -89,20 +90,20 @@ export function register(app) {
         if (t && !names().some((n) => n.toLowerCase() === t.toLowerCase())) { library.push(t); added++; }
       }
       writeLibrary(library);
-      return { added, noun: 'tag' };
+      return { added, text: tn(added, '{n} tag', '{n} tags') };
     },
   });
 
   // ---- filter: tick several tags; they combine as "all of them" or "any of them" -------------
-  const button = h('button', { type: 'button', class: 'tagfilter-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Filter by tag',
-    onclick: () => setOpen(panel.hidden) }, h('span', { class: 'label', text: 'All tags' }));
-  const modeButtons = [['all', 'All', 'Places that have every ticked tag'], ['any', 'Any', 'Places that have at least one ticked tag']].map(([id, text, title]) =>
+  const button = h('button', { type: 'button', class: 'tagfilter-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': tr('Filter by tag'),
+    onclick: () => setOpen(panel.hidden) }, h('span', { class: 'label', text: tr('All tags') }));
+  const modeButtons = [['all', tr('All'), tr('Places that have every ticked tag')], ['any', tr('Any'), tr('Places that have at least one ticked tag')]].map(([id, text, title]) =>
     h('button', { type: 'button', 'data-mode': id, text, title, onclick: () => { mode = id; try { localStorage.setItem(MODE_KEY, id); } catch { /* ignore */ } changed(); } }));
   const list = h('ul', { class: 'tagfilter-list' });
-  const panel = h('div', { class: 'tagfilter-panel', role: 'group', 'aria-label': 'Tag filter', hidden: true },
-    h('div', { class: 'tagfilter-head' }, h('span', { text: 'Match' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'How the ticked tags combine' }, ...modeButtons)),
+  const panel = h('div', { class: 'tagfilter-panel', role: 'group', 'aria-label': tr('Tag filter'), hidden: true },
+    h('div', { class: 'tagfilter-head' }, h('span', { text: tr('Match') }), h('div', { class: 'seg', role: 'group', 'aria-label': tr('How the ticked tags combine') }, ...modeButtons)),
     list,
-    h('div', { class: 'tagfilter-foot' }, h('button', { type: 'button', class: 'linklike', text: 'Clear', onclick: () => { selected.clear(); changed(); } })));
+    h('div', { class: 'tagfilter-foot' }, h('button', { type: 'button', class: 'linklike', text: tr('Clear'), onclick: () => { selected.clear(); changed(); } })));
   const wrap = h('div', { class: 'tagfilter', hidden: true }, button, panel);
   app.addToolbarWidget(wrap);
 
@@ -148,7 +149,7 @@ export function register(app) {
     syncPanel(all);
     const picked = [...selected].map((k) => labels.get(k));
     const joined = picked.join(', ');
-    button.querySelector('.label').textContent = !picked.length ? 'All tags' : (picked.length <= 2 && joined.length <= 20 ? joined : `${picked.length} tags`);
+    button.querySelector('.label').textContent = !picked.length ? tr('All tags') : (picked.length <= 2 && joined.length <= 20 ? joined : tn(picked.length, '{n} tag', '{n} tags'));
     wrap.classList.toggle('has-selection', picked.length > 0);
     modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     wrap.hidden = all.length === 0;
@@ -163,7 +164,7 @@ export function register(app) {
   });
 
   // Tags on the list rows are shortcuts: click one to add it to (or take it out of) the filter.
-  app.addRowSuffix((p) => (p.tags || []).map((t) => ({ text: t, class: `tagchip${selected.has(t.toLowerCase()) ? ' on' : ''}`, title: 'Click to filter by this tag' })));
+  app.addRowSuffix((p) => (p.tags || []).map((t) => ({ text: t, class: `tagchip${selected.has(t.toLowerCase()) ? ' on' : ''}`, title: tr('Click to filter by this tag') })));
   document.getElementById('list').addEventListener('click', (e) => {
     const chip = e.target.closest('.tag.tagchip');
     if (!chip) return;
@@ -172,7 +173,7 @@ export function register(app) {
     if (selected.has(key)) selected.delete(key); else selected.add(key);
     changed();
   }, true);
-  app.addToolbarButton('Manage tags', openManager, { menu: true });
+  app.addToolbarButton(tr('Manage tags'), openManager, { menu: true });
 
   // ---- add / edit form: click a tag to switch it on or off ---------------------
   let picked = [];
@@ -182,14 +183,14 @@ export function register(app) {
     picker.replaceChildren(
       ...all.map((n) => h('button', { type: 'button', class: `chip pick${has(picked, n) ? ' on' : ''}`, 'aria-pressed': String(has(picked, n)), text: n,
         onclick: () => { picked = has(picked, n) ? picked.filter((t) => t.toLowerCase() !== n.toLowerCase()) : [...picked, n]; drawPicker(); } })),
-      h('button', { type: 'button', class: 'chip add', text: '+ New tag', onclick: () => {
-        const name = createTag(prompt('Name of the new tag:'));
+      h('button', { type: 'button', class: 'chip add', text: tr('+ New tag'), onclick: () => {
+        const name = createTag(prompt(tr('Name of the new tag:')));
         if (name && !has(picked, name)) picked = [...picked, name];
         drawPicker();
       } }));
   }
   app.addFormField({
-    node: h('div', { class: 'tag-editor' }, h('div', { class: 'field-label', text: 'Tags' }), picker),
+    node: h('div', { class: 'tag-editor' }, h('div', { class: 'field-label', text: tr('Tags') }), picker),
     load: (place) => { picked = [...((place && place.tags) || [])]; drawPicker(); },
     save: () => ({ tags: names().filter((n) => has(picked, n)) }),   // alphabetical, spelled as in the library
   });
@@ -198,14 +199,14 @@ export function register(app) {
   app.addRowAction((p) => {
     const all = names();
     if (!all.length) return null;
-    const menu = h('select', { 'aria-label': `Tags for ${p.name}`, onclick: (e) => e.stopPropagation(),
+    const menu = h('select', { 'aria-label': tr('Tags for {name}', { name: p.name }), onclick: (e) => e.stopPropagation(),
       onchange: () => {
         const name = menu.value;
         if (name === '__') return;
         const tags = has(p.tags || [], name) ? (p.tags || []).filter((t) => t.toLowerCase() !== name.toLowerCase()) : [...(p.tags || []), name];
         app.store.update(p.id, { tags: names().filter((n) => has(tags, n)) });
       } },
-      new Option('Tag...', '__'), ...all.map((n) => new Option(`${has(p.tags || [], n) ? '\u2713 ' : ''}${n}`, n)));
+      new Option(tr('Tag...'), '__'), ...all.map((n) => new Option(`${has(p.tags || [], n) ? '\u2713 ' : ''}${n}`, n)));
     menu.value = '__';
     return menu;
   });
@@ -213,31 +214,31 @@ export function register(app) {
   // ---- Manage tags window ----------------------------------------------------
   function openManager() {
     const list = h('ul', { class: 'tag-manager' });
-    const input = h('input', { type: 'text', placeholder: 'New tag name', 'aria-label': 'New tag name' });
+    const input = h('input', { type: 'text', placeholder: tr('New tag name'), 'aria-label': tr('New tag name') });
     const message = h('div', { class: 'import-status', 'aria-live': 'polite' });
     const dlg = h('dialog', { class: 'tag-dialog' },
-      h('h2', { text: 'Manage tags' }),
-      h('p', { text: 'Create a tag once, then assign it to any place by clicking it in the place form or the Tag... menu on a list row. Renaming or deleting a tag updates every place that has it.' }),
+      h('h2', { text: tr('Manage tags') }),
+      h('p', { text: tr('Create a tag once, then assign it to any place by clicking it in the place form or the Tag... menu on a list row. Renaming or deleting a tag updates every place that has it.') }),
       list,
-      h('div', { class: 'row', style: 'margin-top:10px' }, input, h('button', { type: 'button', class: 'primary', text: 'Add tag', onclick: add })),
+      h('div', { class: 'row', style: 'margin-top:10px' }, input, h('button', { type: 'button', class: 'primary', text: tr('Add tag'), onclick: add })),
       message,
-      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { type: 'button', text: 'Close', onclick: () => dlg.close() })));
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { type: 'button', text: tr('Close'), onclick: () => dlg.close() })));
 
     function draw() {
       const all = names();
       list.replaceChildren(...(all.length ? all.map((n) => h('li', {},
         h('span', { class: 'tm-name', text: n }),
-        h('span', { class: 'tm-count', text: `${countOf(n)} place${countOf(n) === 1 ? '' : 's'}` }),
-        h('button', { type: 'button', text: 'Rename', onclick: () => { if (renameTag(n)) draw(); } }),
-        h('button', { type: 'button', class: 'danger', text: 'Delete', onclick: () => { if (deleteTag(n, dlg, draw)) draw(); } })))
-        : [h('li', { class: 'tm-empty', text: 'No tags yet. Add your first one below.' })]));
+        h('span', { class: 'tm-count', text: tn(countOf(n), '{n} place', '{n} places') }),
+        h('button', { type: 'button', text: tr('Rename'), onclick: () => { if (renameTag(n)) draw(); } }),
+        h('button', { type: 'button', class: 'danger', text: tr('Delete'), onclick: () => { if (deleteTag(n, dlg, draw)) draw(); } })))
+        : [h('li', { class: 'tm-empty', text: tr('No tags yet. Add your first one below.') })]));
     }
     function add() {
       const typed = tidy(input.value);
       if (!typed) { input.focus(); return; }
       const before = names().length;
       const name = createTag(typed);
-      message.textContent = names().length === before ? `"${name}" already exists.` : `Added "${name}".`;
+      message.textContent = names().length === before ? tr('"{name}" already exists.', { name }) : tr('Added "{name}".', { name });
       input.value = '';
       draw();
       input.focus();

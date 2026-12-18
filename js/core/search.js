@@ -1,5 +1,7 @@
 // Place search using OpenStreetMap's Nominatim service (no API key needed).
 // Its usage policy asks for at most one request per second; requests are queued here.
+import { language } from './i18n.js';
+
 const ENDPOINT = 'https://nominatim.openstreetmap.org/search';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let lastCall = 0;
@@ -14,7 +16,7 @@ export function search(query, { limit = 6, hint = '', viewbox = null, bounded = 
     lastCall = Date.now();
     const params = new URLSearchParams({
       format: 'jsonv2', limit: String(limit), q: hint ? `${query}, ${hint}` : query, extratags: '1', addressdetails: '1',
-      'accept-language': navigator.language || 'en',
+      'accept-language': language(),    // place names and addresses come back in the app's language where OpenStreetMap has them
     });
     if (viewbox) params.set('viewbox', `${viewbox.west},${viewbox.north},${viewbox.east},${viewbox.south}`);
     if (viewbox && bounded) params.set('bounded', '1');

@@ -141,3 +141,13 @@ Good to know:
 - iPhone/Safari may clear a website's data after weeks of not opening it; installed home-screen apps are
   less affected. Export now and then.
 - The free OpenStreetMap map, search and routing servers are for light, personal use.
+
+## Language / Idioma
+
+The app starts in Catalan. Switch to English from the More menu ("Idioma / Language"); the choice is remembered and included in backups.
+All texts are written in English in the code and passed through `t()`; `js/core/lang-ca.js` maps them to Catalan (missing entries fall back to English).
+To check for untranslated texts, run `python tools/check_i18n.py`. To add a language, add a `lang-xx.js` file and list it in `js/core/i18n.js`.
+
+## Fixing a location by address
+
+In the add/edit form, the "Address" line moves the pin: paste an address, press Enter (or "Cerca"), and the pin jumps there. If several places match you pick one from a list. Saving clears the "check location" flag as usual. The code is `js/features/address.js`.

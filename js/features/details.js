@@ -11,6 +11,7 @@ import { distanceKm } from '../core/geo.js';
 import { parseHours, statusAt, describeStatus, weeklyLines } from '../core/hours.js';
 import { detailsFromResult, webAddress } from '../core/osm.js';
 import { search } from '../core/search.js';
+import { t, tn } from '../core/i18n.js';
 
 const parsedCache = new Map();
 const parsedHours = (text) => { if (!parsedCache.has(text)) parsedCache.set(text, parseHours(text)); return parsedCache.get(text); };
@@ -21,10 +22,10 @@ export function register(app) {
     isOpenNow: (p) => { const parsed = hoursOf(p); return parsed ? statusAt(parsed).open : null; },
     describe: (p) => { const parsed = hoursOf(p); return parsed ? describeStatus(statusAt(parsed)) : ''; },
   };
-  app.addRowSuffix((p) => (app.services.hours.isOpenNow(p) ? { text: 'Open now', class: 'open' } : ''));
+  app.addRowSuffix((p) => (app.services.hours.isOpenNow(p) ? { text: t('Open now'), class: 'open' } : ''));
   if (!app.services.popupSections) app.services.popupSections = [];
   app.services.popupSections.push((place) => popupSection(place));
-  app.addToolbarButton('Find hours and contacts...', openBulk, { menu: true });
+  app.addToolbarButton(t('Find hours and contacts...'), openBulk, { menu: true });
 
   // ---- finding details on OpenStreetMap ----------------------------------
   // The place on OpenStreetMap with the same name, within about 300 m of the pin.
@@ -45,14 +46,14 @@ export function register(app) {
     : { ...(found && found.osm ? { osm: found.osm } : {}), details: { none: true, fetched: Date.now() } });
 
   async function findFor(place) {
-    app.toast(`Looking up "${place.name}"...`, { duration: 3000 });
+    app.toast(t('Looking up "{name}"...', { name: place.name }), { duration: 3000 });
     try {
       const found = await lookup(place);
       app.store.update(place.id, fieldsFor(found));
-      app.toast(found && found.details ? `Found details for "${place.name}".` : `Nothing about "${place.name}" on OpenStreetMap.`, { duration: 5000 });
+      app.toast(found && found.details ? t('Found details for "{name}".', { name: place.name }) : t('Nothing about "{name}" on OpenStreetMap.', { name: place.name }), { duration: 5000 });
       app.focusPlace(place.id);
     } catch {
-      app.toast('Could not reach OpenStreetMap. Check your connection and try again.', { duration: 6000 });
+      app.toast(t('Could not reach OpenStreetMap. Check your connection and try again.'), { duration: 6000 });
     }
   }
 
@@ -61,42 +62,42 @@ export function register(app) {
   const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 
   function hoursBlock(raw, parsed) {
-    if (!parsed) return line('Hours', raw);
+    if (!parsed) return line(t('Hours'), raw);
     return h('details', { class: 'p-hours' },
-      h('summary', { text: 'Opening hours' }),
+      h('summary', { text: t('Opening hours') }),
       ...weeklyLines(parsed).map((l) => h('div', { class: 'p-hours-row' }, h('span', { text: l.days }), h('span', { text: l.text }))),
-      h('div', { class: 'p-meta', text: `Open/closed uses this device's clock${parsed.holidays ? '; public holidays may differ' : ''}.` }));
+      h('div', { class: 'p-meta', text: parsed.holidays ? t("Open/closed uses this device's clock; public holidays may differ.") : t("Open/closed uses this device's clock.") }));
   }
 
   function popupSection(place) {
     const d = place.details;
     if (!d || d.none) {
       return h('div', { class: 'p-details' },
-        d && d.none ? h('div', { class: 'p-meta', text: 'No hours or contact details found on OpenStreetMap.' }) : null,
-        h('button', { type: 'button', text: d && d.none ? 'Look again' : 'Find hours and contact details', onclick: () => findFor(place) }));
+        d && d.none ? h('div', { class: 'p-meta', text: t('No hours or contact details found on OpenStreetMap.') }) : null,
+        h('button', { type: 'button', text: d && d.none ? t('Look again') : t('Find hours and contact details'), onclick: () => findFor(place) }));
     }
     const parsed = d.hours ? parsedHours(d.hours) : null;
     const status = parsed ? statusAt(parsed) : null;
     return h('div', { class: 'p-details' },
       status ? h('div', { class: 'p-open' }, h('span', { class: `state ${status.open ? 'on' : 'off'}` }),
-        h('strong', { text: status.open ? 'Open now' : 'Closed now' }), h('span', { class: 'p-meta', text: describeStatus(status) })) : null,
+        h('strong', { text: status.open ? t('Open now') : t('Closed now') }), h('span', { class: 'p-meta', text: describeStatus(status) })) : null,
       d.hours ? hoursBlock(d.hours, parsed) : null,
-      d.phone ? line('Phone', h('span', {}, ...d.phone.split(';').map((n, i) => [i ? ', ' : '', h('a', { href: `tel:${n.replace(/[^\d+]/g, '')}`, text: n.trim() })]).flat())) : null,
-      d.website ? line('Website', h('a', { href: d.website, target: '_blank', rel: 'noopener', text: hostOf(d.website) })) : null,
-      d.email ? line('Email', h('a', { href: `mailto:${d.email}`, text: d.email })) : null,
-      d.address ? line('Address', d.address) : null,
-      h('div', { class: 'p-meta p-source' }, d.source === 'osm' ? 'From OpenStreetMap ' : 'Added by you ',
-        d.source === 'osm' ? h('button', { type: 'button', class: 'linklike', text: 'Update', onclick: () => findFor(place) }) : null));
+      d.phone ? line(t('Phone'), h('span', {}, ...d.phone.split(';').map((n, i) => [i ? ', ' : '', h('a', { href: `tel:${n.replace(/[^\d+]/g, '')}`, text: n.trim() })]).flat())) : null,
+      d.website ? line(t('Website'), h('a', { href: d.website, target: '_blank', rel: 'noopener', text: hostOf(d.website) })) : null,
+      d.email ? line(t('Email'), h('a', { href: `mailto:${d.email}`, text: d.email })) : null,
+      d.address ? line(t('Address'), d.address) : null,
+      h('div', { class: 'p-meta p-source' }, (d.source === 'osm' ? t('From OpenStreetMap') : t('Added by you')) + ' ',
+        d.source === 'osm' ? h('button', { type: 'button', class: 'linklike', text: t('Update'), onclick: () => findFor(place) }) : null));
   }
 
   // ---- form fields: type or fix the details yourself --------------------------
-  const phone = h('input', { type: 'text', placeholder: 'Phone', 'aria-label': 'Phone' });
-  const website = h('input', { type: 'text', placeholder: 'Website', 'aria-label': 'Website' });
-  const hours = h('input', { type: 'text', placeholder: 'Hours, e.g. Mo-Fr 09:00-18:00; Sa 10:00-14:00', 'aria-label': 'Opening hours' });
+  const phone = h('input', { type: 'text', placeholder: t('Phone'), 'aria-label': t('Phone') });
+  const website = h('input', { type: 'text', placeholder: t('Website'), 'aria-label': t('Website') });
+  const hours = h('input', { type: 'text', placeholder: t('Hours, e.g. Mo-Fr 09:00-18:00; Sa 10:00-14:00'), 'aria-label': t('Opening hours') });
   let existing = null, base = null, osm = '';
   app.addFormField({
-    node: h('details', { class: 'detail-fields' }, h('summary', { text: 'Contact and hours' }), phone, website, hours,
-      h('div', { class: 'p-meta', text: 'Hours use the OpenStreetMap format (Mo-Fr 09:00-18:00); anything else is shown as typed.' })),
+    node: h('details', { class: 'detail-fields' }, h('summary', { text: t('Contact and hours') }), phone, website, hours,
+      h('div', { class: 'p-meta', text: t('Hours use the OpenStreetMap format (Mo-Fr 09:00-18:00); anything else is shown as typed.') })),
     load(place, source) {
       existing = place ? place.details || null : null;
       base = place ? (existing && !existing.none ? existing : null) : detailsFromResult(source);
@@ -127,12 +128,12 @@ export function register(app) {
     const intro = h('p');
     const bar = h('progress', { value: 0, max: 1, hidden: true });
     const status = h('div', { class: 'import-status', 'aria-live': 'polite' });
-    const start = h('button', { type: 'button', class: 'primary', text: 'Start', onclick: run });
+    const start = h('button', { type: 'button', class: 'primary', text: t('Start'), onclick: run });
     const dlg = h('dialog', { class: 'details-dialog' },
-      h('h2', { text: 'Find hours and contacts' }), intro,
-      h('div', { class: 'row', style: 'margin-top:12px' }, start, h('button', { type: 'button', text: 'Close', onclick: () => dlg.close() })),
+      h('h2', { text: t('Find hours and contacts') }), intro,
+      h('div', { class: 'row', style: 'margin-top:12px' }, start, h('button', { type: 'button', text: t('Close'), onclick: () => dlg.close() })),
       bar, status);
-    const describe = () => { const n = todo().length; intro.textContent = n ? `${n} place${n === 1 ? ' has' : 's have'} no hours or contact details yet. Each one is looked up on OpenStreetMap, about a second per place. Places it knows nothing about are remembered, so they are not asked again.` : 'Every place has already been looked up.'; start.disabled = !n; };
+    const describe = () => { const n = todo().length; intro.textContent = n ? tn(n, '{n} place has no hours or contact details yet. Each one is looked up on OpenStreetMap, about a second per place. Places it knows nothing about are remembered, so they are not asked again.', '{n} places have no hours or contact details yet. Each one is looked up on OpenStreetMap, about a second per place. Places it knows nothing about are remembered, so they are not asked again.') : t('Every place has already been looked up.'); start.disabled = !n; };
     dlg.addEventListener('close', () => { cancelled = true; dlg.remove(); });
     describe();
     document.body.append(dlg);
@@ -147,7 +148,7 @@ export function register(app) {
       let found = 0, empty = 0, errors = 0;
       const flush = () => { if (pending.size) { const batch = new Map(pending); pending.clear(); app.store.updateWhere((p) => batch.has(p.id), (p) => batch.get(p.id)); } };
       for (let i = 0; i < list.length && !cancelled; i++) {
-        status.textContent = `Looking up ${i + 1} of ${list.length}: ${list[i].name}`;
+        status.textContent = t('Looking up {i} of {total}: {name}', { i: i + 1, total: list.length, name: list[i].name });
         bar.value = i;
         try {
           const result = await lookup(list[i]);
@@ -156,12 +157,12 @@ export function register(app) {
           if (result && result.details) found++; else empty++;
           if (pending.size >= 10) flush();
         } catch {
-          if (++errors >= 3) { status.textContent = 'Lost the connection to OpenStreetMap. Run it again later; it continues with the places that are left.'; break; }
+          if (++errors >= 3) { status.textContent = t('Lost the connection to OpenStreetMap. Run it again later; it continues with the places that are left.'); break; }
         }
       }
       flush();
       bar.value = bar.max;
-      if (errors < 3) status.textContent = `${cancelled ? 'Stopped. ' : 'Done. '}Details found for ${found} place${found === 1 ? '' : 's'}; ${empty} had nothing on OpenStreetMap.`;
+      if (errors < 3) status.textContent = `${cancelled ? t('Stopped.') : t('Done.')} ${t('Details found for {found}; {empty} had nothing on OpenStreetMap.', { found: tn(found, '{n} place', '{n} places'), empty })}`;
       running = false;
       describe();
     }

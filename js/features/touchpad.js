@@ -6,6 +6,7 @@
 // Pinch reaches the page as Ctrl + scroll in Chrome, Edge and Firefox on Windows,
 // and on Linux where the browser supports touchpad gestures.
 import { h } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
 const PINCH_ZOOM_PER_PX = 0.012;  // zoom levels per pixel of pinch movement
 const WHEEL_ZOOM_PER_PX = 0.01;   // zoom levels per pixel when "Wheel zooms" is on
@@ -25,7 +26,7 @@ export function register(app) {
     wheelZooms = box.checked;
     try { localStorage.setItem(SETTING, wheelZooms ? '1' : '0'); } catch { /* ignore */ }
   } });
-  app.addToolbarWidget(h('label', { class: 'check', title: 'Mouse wheel zooms instead of moving the map' }, box, ' Wheel zooms'), { menu: true });
+  app.addToolbarWidget(h('label', { class: 'check', title: t('Mouse wheel zooms instead of moving the map') }, box, ' ' + t('Wheel zooms')), { menu: true });
 
   map.scrollWheelZoom.disable(); // replaced by the handler below
 

@@ -2,6 +2,7 @@
 // "Nearest" turns your location on, shows the folder-less list ordered by distance, and puts the
 // distance on every row; it re-sorts as you move (when you have moved about 150 m).
 import { h } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { distanceKm, formatDistance } from '../core/geo.js';
 
 const KEY = 'sort.mode';
@@ -13,8 +14,8 @@ export function register(app) {
   let lastSorted = null;
   app.addBackupKey(KEY);
 
-  const select = h('select', { 'aria-label': 'Sort places' },
-    new Option('Sort: added', 'added'), new Option('Sort: A to Z', 'name'), new Option('Sort: nearest', 'nearest'));
+  const select = h('select', { 'aria-label': t('Sort places') },
+    new Option(t('Sort: added'), 'added'), new Option(t('Sort: A to Z'), 'name'), new Option(t('Sort: nearest'), 'nearest'));
   select.value = mode;
   app.addListTool(select);
 
@@ -47,8 +48,8 @@ export function register(app) {
   select.addEventListener('change', async () => {
     const wanted = select.value;
     if (wanted !== 'nearest') { setMode(wanted); return; }
-    if (!app.services.location) { app.setStatus('Turn the location feature on to sort by distance.'); select.value = mode; return; }
-    app.setStatus('Finding your location...');
+    if (!app.services.location) { app.setStatus(t('Turn the location feature on to sort by distance.')); select.value = mode; return; }
+    app.setStatus(t('Finding your location...'));
     try { await app.services.location.ensure(); app.setStatus(''); setMode('nearest'); }
     catch { select.value = mode; }               // the location feature already explained what went wrong
   });
@@ -58,7 +59,7 @@ export function register(app) {
       if (mode !== 'nearest') return;
       if (!pos) {                                 // location was switched off: the order no longer means anything
         setMode('added');
-        app.setStatus('Location is off, so the list is no longer sorted by distance.');
+        app.setStatus(t('Location is off, so the list is no longer sorted by distance.'));
         return;
       }
       if (!lastSorted || distanceKm(lastSorted, pos) >= MIN_MOVE_KM) app.refresh();

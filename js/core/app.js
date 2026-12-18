@@ -31,6 +31,7 @@
 //   setStatus(text)                  message line under the search box
 import { h } from './dom.js';
 import { search } from './search.js';
+import { t, tn } from './i18n.js';
 
 const DEFAULT_VIEW = { center: [41.39, 2.17], zoom: 12 }; // shown while nothing is saved
 
@@ -65,7 +66,7 @@ export function createApp(store) {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     crossOrigin: true, // proper (non-opaque) responses, so the offline cache stays small
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${t('contributors')}`,
   }).addTo(map);
 
   // Pins live in a cluster group when the plugin is loaded (many nearby places merge into one numbered
@@ -77,6 +78,11 @@ export function createApp(store) {
     })
     : L.layerGroup();
   cluster.addTo(map);
+  // Leaflet's own zoom buttons
+  for (const [selector, label] of [['.leaflet-control-zoom-in', t('Zoom in')], ['.leaflet-control-zoom-out', t('Zoom out')]]) {
+    const button = map.getContainer().querySelector(selector);
+    if (button) { button.title = label; button.setAttribute('aria-label', label); }
+  }
   const addPins = (list) => (cluster.addLayers ? cluster.addLayers(list) : list.forEach((m) => cluster.addLayer(m)));
   const removePins = (list) => (cluster.removeLayers ? cluster.removeLayers(list) : list.forEach((m) => cluster.removeLayer(m)));
 
@@ -91,7 +97,7 @@ export function createApp(store) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') moreEl.open = false; });
 
   const setStatus = (text) => { statusEl.textContent = text; };
-  store.onError = () => setStatus('Could not save your places in this browser (storage is full or blocked).');
+  store.onError = () => setStatus(t('Could not save your places in this browser (storage is full or blocked).'));
 
   // ---- rendering -----------------------------------------------------
   const visiblePlaces = () => store.all().filter((p) => filters.every((f) => f(p)));
@@ -102,7 +108,7 @@ export function createApp(store) {
     const order = sorter ? sorter() : null;
     const shown = order ? [...visiblePlaces()].sort(order.compare) : visiblePlaces();
     const total = store.all().length;
-    countEl.textContent = `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` + (shown.length !== total ? ` (of ${total})` : '');
+    countEl.textContent = tn(shown.length, '{n} place', '{n} places') + (shown.length !== total ? ' ' + t('(of {total})', { total }) : '');
 
     // Pins: only add, remove or redraw the ones that changed (fast with hundreds of places).
     // They are always drawn, even for places in a collapsed folder.
@@ -132,8 +138,8 @@ export function createApp(store) {
 
     if (!listEl.children.length) {
       listEl.append(h('li', { class: 'empty', text: total
-        ? 'No places match.'
-        : 'Nothing saved yet. Search for somewhere, right-click the map, or import your Google Maps lists.' }));
+        ? t('No places match.')
+        : t('Nothing saved yet. Search for somewhere, right-click the map, or import your Google Maps lists.') }));
     }
   }
 
@@ -162,9 +168,9 @@ export function createApp(store) {
       p.notes ? h('div', { class: 'notes', text: p.notes }) : null,
       tags.length ? h('div', { class: 'tags' }, tags) : null,
       h('div', { class: 'row-actions' },
-        h('button', { text: 'Edit', onclick: (e) => { e.stopPropagation(); editPlace(p); } }),
-        h('button', { text: p.visited ? 'Not visited' : 'Visited', onclick: (e) => { e.stopPropagation(); toggleVisited(p); } }),
-        h('button', { class: 'danger', text: 'Delete', onclick: (e) => { e.stopPropagation(); deletePlace(p); } }),
+        h('button', { text: t('Edit'), onclick: (e) => { e.stopPropagation(); editPlace(p); } }),
+        h('button', { text: p.visited ? t('Not visited') : t('Visited'), onclick: (e) => { e.stopPropagation(); toggleVisited(p); } }),
+        h('button', { class: 'danger', text: t('Delete'), onclick: (e) => { e.stopPropagation(); deletePlace(p); } }),
         rowActions.map((fn) => fn(p))));
     li.addEventListener('click', () => focusPlace(p.id));
     return li;
@@ -218,7 +224,7 @@ export function createApp(store) {
   function deletePlace(p) {
     const removed = store.delete(p.id);
     if (!removed) return;
-    toast(`Deleted "${p.name}"`, { action: 'Undo', onAction: () => store.insertAt(removed.place, removed.index) });
+    toast(t('Deleted "{name}"', { name: p.name }), { action: t('Undo'), onAction: () => store.insertAt(removed.place, removed.index) });
   }
 
   // ---- toasts: short messages with an optional button (Undo) ---------------
@@ -229,7 +235,7 @@ export function createApp(store) {
     const close = () => { clearTimeout(timer); el.remove(); };
     const el = h('div', { class: 'toast' }, h('span', { class: 'toast-text', text }),
       action ? h('button', { type: 'button', class: 'toast-action', text: action, onclick: () => { close(); onAction(); } }) : null,
-      h('button', { type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', text: '\u00d7', onclick: close }));
+      h('button', { type: 'button', class: 'toast-close', 'aria-label': t('Dismiss'), text: '\u00d7', onclick: close }));
     el.addEventListener('mouseenter', () => clearTimeout(timer));
     el.addEventListener('mouseleave', () => { timer = setTimeout(close, 4000); });
     (host || toastsEl).append(el);
@@ -239,7 +245,7 @@ export function createApp(store) {
   }
 
   // ---- add / edit form (in the sidebar, so the map stays usable) -------
-  const showCoords = () => { fCoords.textContent = `${draft.lat.toFixed(5)}, ${draft.lng.toFixed(5)}  (drag the pin to adjust)`; };
+  const showCoords = () => { fCoords.textContent = `${draft.lat.toFixed(5)}, ${draft.lng.toFixed(5)}  ${t('(drag the pin to adjust)')}`; };
 
   function closeForm() {
     if (draftMarker) { draftMarker.remove(); draftMarker = null; }
@@ -285,9 +291,9 @@ export function createApp(store) {
     e.preventDefault();
     const query = queryEl.value.trim();
     if (!query) return;
-    setStatus('Searching...');
+    setStatus(t('Searching...'));
     try { showResults(await search(query, { viewbox: mapViewbox() })); }
-    catch { resultsEl.hidden = true; setStatus('Search failed. Check your connection.'); }
+    catch { resultsEl.hidden = true; setStatus(t('Search failed. Check your connection.')); }
   });
 
   // Places near what the map is showing rank first (a hint only; other results still appear).
@@ -300,7 +306,7 @@ export function createApp(store) {
 
   function showResults(items) {
     resultsEl.replaceChildren();
-    if (!items.length) { resultsEl.hidden = true; setStatus('No matches. Try a more specific name.'); return; }
+    if (!items.length) { resultsEl.hidden = true; setStatus(t('No matches. Try a more specific name.')); return; }
     for (const it of items) {
       resultsEl.append(h('li', { text: it.display_name, onclick: () => {
         resultsEl.hidden = true;
@@ -310,7 +316,7 @@ export function createApp(store) {
       } }));
     }
     resultsEl.hidden = false;
-    setStatus('Pick a result to save it.');
+    setStatus(t('Pick a result to save it.'));
   }
 
   $('fit').addEventListener('click', fitAll);
@@ -331,6 +337,12 @@ export function createApp(store) {
     setDirectionsHandler: (fn) => { directionsHandler = fn; },
     events,
     addPlaceAt: (lat, lng) => openForm({ lat, lng }),
+    // move the pin of the form that is open (used by the address box); false when no form is open
+    moveDraft(lat, lng) {
+      if (!draft || !draftMarker) return false;
+      draft.lat = lat; draft.lng = lng; draftMarker.setLatLng([lat, lng]); showCoords();
+      return true;
+    },
     addBackupSection: (section) => backupSections.push(section),
     addBackupKey: (key) => backupKeys.push(key),
     backupSections: () => backupSections,

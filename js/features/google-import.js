@@ -15,6 +15,7 @@
 // at the end of the import and you choose the right one (or skip).
 import { h } from '../core/dom.js';
 import { geocodeArea, search } from '../core/search.js';
+import { decimal, keep, t, tn } from '../core/i18n.js';
 import { detailsFromResult } from '../core/osm.js';
 import { parseFile } from './google-parsers.js';
 
@@ -59,14 +60,14 @@ function boxAround(points) {
 }
 
 export function register(app) {
-  app.addToolbarButton('Import...', () => openDialog(app), { menu: true });
+  app.addToolbarButton(t('Import...'), () => openDialog(app), { menu: true });
 }
 
 // The area to search in: typed text, else the region around known coordinates.
 async function resolveArea(app, fresh, text) {
   if (text) {
     const found = await geocodeArea(text);
-    if (!found) throw new Error(`Could not find "${text}". Try a city or country name.`);
+    if (!found) { const err = new Error(t('Could not find "{text}". Try a city or country name.', { text })); err.notFound = true; throw err; }
     const box = found.bbox || { south: found.lat - 0.1, north: found.lat + 0.1, west: found.lng - 0.1, east: found.lng + 0.1 };
     return { box: pad(box, 0.25, 0.05), label: found.display_name };
   }
@@ -74,7 +75,7 @@ async function resolveArea(app, fresh, text) {
   if (!points.length) return null;
   const box = boxAround(points);
   if (box.north - box.south > MAX_AUTO_SPAN || box.east - box.west > MAX_AUTO_SPAN) return null;
-  return { box: pad(box, 0.25, 0.5), label: 'the region around your saved places' };
+  return { box: pad(box, 0.25, 0.5), label: t('the region around your saved places') };
 }
 
 // Find a place by name near its (rough) link location. Returns one of:
@@ -93,7 +94,7 @@ async function locateNearLink(it) {
     return places.length === 1 ? { kind: 'one', lat: places[0].lat, lng: places[0].lng, source: places[0] }
       : { kind: 'many', candidates: places.slice(0, MAX_CHOICES) };
   }
-  return { kind: 'rough', lat: near.lat, lng: near.lng, check: 'rough position from the Google link, not found by name' };
+  return { kind: 'rough', lat: near.lat, lng: near.lng, check: keep('rough position from the Google link, not found by name') };
 }
 
 function openDialog(app) {
@@ -101,23 +102,23 @@ function openDialog(app) {
 
   const fileInput = h('input', { type: 'file', multiple: true, accept: '.csv,.json,.geojson,.kml',
     onchange: () => { files = [...fileInput.files]; } });
-  const areaInput = h('input', { type: 'text', placeholder: 'Area, e.g. Barcelona, Spain', 'aria-label': 'Area' });
+  const areaInput = h('input', { type: 'text', placeholder: t('Area, e.g. Barcelona, Spain'), 'aria-label': t('Area') });
   const quickBox = h('input', { type: 'checkbox' });
   const bar = h('progress', { value: 0, max: 1, hidden: true });
   const status = h('div', { class: 'import-status', 'aria-live': 'polite' });
   const log = h('ul', { class: 'import-log' });
   const reviewBox = h('div', { class: 'import-review' });
-  const startBtn = h('button', { type: 'button', class: 'primary', text: 'Start import', onclick: start });
+  const startBtn = h('button', { type: 'button', class: 'primary', text: t('Start import'), onclick: start });
   const note = (text) => { const li = h('li', { text }); log.append(li); return li; };
 
   const dlg = h('dialog', { class: 'import-dialog' },
-    h('h2', { text: 'Import from Google Maps' }),
-    h('p', { text: 'Export your lists at takeout.google.com (choose "Saved" and/or "Maps (your places)"), unzip, then choose the files here. Accepted: .csv, .json, .geojson, .kml.' }),
+    h('h2', { text: t('Import from Google Maps') }),
+    h('p', { text: t('Export your lists at takeout.google.com (choose "Saved" and/or "Maps (your places)"), unzip, then choose the files here. Accepted: .csv, .json, .geojson, .kml.') }),
     fileInput,
-    h('p', { text: 'Each place is searched by name in the region its Google link points to, about a second per place. For places without such a link, type a city or country so names like "Bar Tomas" are matched inside it; leave empty to use the region around places you already have. If a name matches several places you will be asked to choose.' }),
+    h('p', { text: t('Each place is searched by name in the region its Google link points to, about a second per place. For places without such a link, type a city or country so names like "Bar Tomas" are matched inside it; leave empty to use the region around places you already have. If a name matches several places you will be asked to choose.') }),
     areaInput,
-    h('label', { class: 'check', style: 'margin-top:8px' }, quickBox, ' Quick import: skip the search and use the rough position from the link (often several km off)'),
-    h('div', { class: 'row', style: 'margin-top:12px' }, startBtn, h('button', { type: 'button', text: 'Close', onclick: () => dlg.close() })),
+    h('label', { class: 'check', style: 'margin-top:8px' }, quickBox, ' ' + t('Quick import: skip the search and use the rough position from the link (often several km off)')),
+    h('div', { class: 'row', style: 'margin-top:12px' }, startBtn, h('button', { type: 'button', text: t('Close'), onclick: () => dlg.close() })),
     bar, status, log, reviewBox);
   dlg.addEventListener('close', () => { cancelled = true; dlg.remove(); if (chosen) app.fitAll(); });
   document.body.append(dlg);
@@ -130,26 +131,26 @@ function openDialog(app) {
     const heading = h('h3');
     const update = () => {
       const left = reviewBox.querySelectorAll('.review-item').length;
-      if (!left) { reviewBox.replaceChildren(); status.textContent = 'All choices made.'; return; }
-      heading.textContent = `Choose the right place (${left} left)`;
+      if (!left) { reviewBox.replaceChildren(); status.textContent = t('All choices made.'); return; }
+      heading.textContent = t('Choose the right place ({n} left)', { n: left });
     };
     reviewBox.append(heading, h('p', { text: 'These names matched more than one place. Pick the correct one for each, or skip it. Anything left undecided is not imported; running the import again will ask again.' }));
     for (const entry of review) {
       const block = h('div', { class: 'review-item' },
         h('div', { class: 'review-name', text: entry.it.list ? `${entry.it.name}  (${entry.it.list})` : entry.it.name }));
       for (const c of entry.candidates) {
-        const away = entry.it.near ? `  \u00b7  ${distanceKm(c, entry.it.near).toFixed(1)} km from the link's location` : '';
+        const away = entry.it.near ? `  \u00b7  ${t("{km} km from the link's location", { km: decimal(distanceKm(c, entry.it.near)) })}` : '';
         block.append(h('div', { class: 'review-option' },
           h('div', { class: 'review-text', text: c.display_name + away }),
-          h('a', { class: 'btn', href: `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=18/${c.lat}/${c.lng}`, target: '_blank', rel: 'noopener', text: 'View map' }),
-          h('button', { type: 'button', text: 'Choose', onclick: () => {
+          h('a', { class: 'btn', href: `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=18/${c.lat}/${c.lng}`, target: '_blank', rel: 'noopener', text: t('View map') }),
+          h('button', { type: 'button', text: t('Choose'), onclick: () => {
             app.store.addMany([record(entry.it, c.lat, c.lng, '', c)]);
             chosen = true;
             block.remove();
             update();
           } })));
       }
-      block.append(h('button', { type: 'button', text: 'Skip this place', onclick: () => { block.remove(); update(); } }));
+      block.append(h('button', { type: 'button', text: t('Skip this place'), onclick: () => { block.remove(); update(); } }));
       reviewBox.append(block);
     }
     update();
@@ -162,7 +163,7 @@ function openDialog(app) {
   }
 
   async function run() {
-    if (!files.length) { status.textContent = 'Choose at least one file first.'; return; }
+    if (!files.length) { status.textContent = t('Choose at least one file first.'); return; }
     log.replaceChildren();
     reviewBox.replaceChildren();
     status.textContent = '';
@@ -171,9 +172,9 @@ function openDialog(app) {
     for (const file of files) {
       try {
         const got = await parseFile(file);
-        if (!got.length) note(`No places found in ${file.name}`);
+        if (!got.length) note(t('No places found in {name}', { name: file.name }));
         items = items.concat(got);
-      } catch (err) { note(`Could not read ${file.name}: ${err.message}`); }
+      } catch (err) { note(t('Could not read {name}: {error}', { name: file.name, error: err.message })); }
     }
 
     // Skip places that are already saved (same link, or same name in the same list).
@@ -190,21 +191,21 @@ function openDialog(app) {
     }
     const skipped = items.length - fresh.length;
     if (!fresh.length) {
-      status.textContent = skipped ? `Nothing new to import (${skipped} already saved).` : 'No places found.';
+      status.textContent = skipped ? t('Nothing new to import ({n} already saved).', { n: skipped }) : t('No places found.');
       return;
     }
 
     // Places with neither coordinates nor a link location need an area to look in.
     let area = null;
     if (fresh.some((it) => !hasCoords(it) && !it.near)) {
-      status.textContent = 'Finding the area...';
+      status.textContent = t('Finding the area...');
       try { area = await resolveArea(app, fresh, areaInput.value.trim()); }
-      catch (err) { status.textContent = err.message.startsWith('Could not find') ? err.message : 'Could not look up that area. Check your connection.'; return; }
+      catch (err) { status.textContent = err.notFound ? err.message : t('Could not look up that area. Check your connection.'); return; }
       if (!area) {
-        status.textContent = 'Type a city or country in the Area box first, so places are matched in the right region.';
+        status.textContent = t('Type a city or country in the Area box first, so places are matched in the right region.');
         return;
       }
-      note(`Matching places without a link location inside: ${area.label}`);
+      note(t('Matching places without a link location inside: {area}', { area: area.label }));
     }
     const areaText = areaInput.value.trim();
     const quick = quickBox.checked;
@@ -218,20 +219,20 @@ function openDialog(app) {
 
     for (let i = 0; i < fresh.length && !cancelled; i++) {
       const it = fresh[i];
-      status.textContent = `Importing ${i + 1} of ${fresh.length}: ${it.name}`;
+      status.textContent = t('Importing {i} of {total}: {name}', { i: i + 1, total: fresh.length, name: it.name });
       bar.value = i;
       if (hasCoords(it)) { save(it, it.lat, it.lng); continue; }
 
       if (it.near) {                       // rough location decoded from the Google link
         let result;
         if (quick) {
-          result = { kind: 'rough', lat: it.near.lat, lng: it.near.lng, check: 'rough position from the Google link (quick import)' };
+          result = { kind: 'rough', lat: it.near.lat, lng: it.near.lng, check: keep('rough position from the Google link (quick import)') };
         } else {
           try { result = await locateNearLink(it); errors = 0; }
           catch {
             errors++;
-            if (errors >= 3) { abort = 'Lost the connection to the search service.'; break; }
-            result = { kind: 'rough', lat: it.near.lat, lng: it.near.lng, check: 'rough position from the Google link, the search failed' };
+            if (errors >= 3) { abort = t('Lost the connection to the search service.'); break; }
+            result = { kind: 'rough', lat: it.near.lat, lng: it.near.lng, check: keep('rough position from the Google link, the search failed') };
           }
         }
         if (result.kind === 'many') { review.push({ it, candidates: result.candidates }); continue; }
@@ -246,7 +247,7 @@ function openDialog(app) {
         errors = 0;
       } catch {
         errors++;
-        if (errors >= 3) { abort = 'Lost the connection to the search service.'; break; }
+        if (errors >= 3) { abort = t('Lost the connection to the search service.'); break; }
         continue;
       }
       const inArea = distinctPlaces(results.filter((r) => inside(area.box, r.lat, r.lng)));
@@ -257,30 +258,30 @@ function openDialog(app) {
       } else if (results.length) {
         far++;
         const candidate = results[0];
-        const li = note(`Not added, the only matches are outside the area: ${it.name} (${candidate.display_name}) `);
-        li.append(h('button', { type: 'button', text: 'Add anyway', onclick: () => {
+        const li = note(t('Not added, the only matches are outside the area: {name} ({place})', { name: it.name, place: candidate.display_name }) + ' ');
+        li.append(h('button', { type: 'button', text: t('Add anyway'), onclick: () => {
           app.store.addMany([record(it, candidate.lat, candidate.lng, '', candidate)]);
-          li.textContent = `Added anyway: ${it.name}`;
+          li.textContent = t('Added anyway: {name}', { name: it.name });
         } }));
       } else {
         missing++;
-        note(`Not found: ${it.name} (${it.list})`);
+        note(t('Not found: {name} ({list})', { name: it.name, list: it.list }));
       }
     }
 
     flush();
     app.fitAll();
     bar.value = bar.max;
-    const parts = [`${added} added`];
-    if (byName) parts.push(`${byName} found by name near their Google link`);
-    if (rough) parts.push(`${rough} placed only roughly, marked "check location"`);
-    if (skipped) parts.push(`${skipped} already saved`);
-    if (far) parts.push(`${far} matched outside the area`);
-    if (missing) parts.push(`${missing} not found`);
-    if (review.length) parts.push(`${review.length} need your choice (below)`);
-    status.textContent = `${abort || (cancelled ? 'Stopped.' : 'Done.')} ${parts.join(', ')}.`;
-    if (missing || far) note('Tip: search for these by name in the sidebar and save them by hand.');
-    if (rough) note('Places tagged "check location" may be off: open one and use Edit to drag its pin, or "Location is correct" if it is fine.');
+    const parts = [t('{n} added', { n: added })];
+    if (byName) parts.push(t('{n} found by name near their Google link', { n: byName }));
+    if (rough) parts.push(t('{n} placed only roughly, marked "check location"', { n: rough }));
+    if (skipped) parts.push(t('{n} already saved', { n: skipped }));
+    if (far) parts.push(t('{n} matched outside the area', { n: far }));
+    if (missing) parts.push(t('{n} not found', { n: missing }));
+    if (review.length) parts.push(t('{n} need your choice (below)', { n: review.length }));
+    status.textContent = `${abort || (cancelled ? t('Stopped.') : t('Done.'))} ${parts.join(', ')}.`;
+    if (missing || far) note(t('Tip: search for these by name in the sidebar and save them by hand.'));
+    if (rough) note(t('Places tagged "check location" may be off: open one and use Edit to drag its pin, or "Location is correct" if it is fine.'));
     showReview(review);
   }
 }

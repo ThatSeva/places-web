@@ -1,4 +1,6 @@
 // Small geography helpers shared by features.
+import { decimal } from './i18n.js';
+
 export function distanceKm(a, b) {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
@@ -10,7 +12,7 @@ export function distanceKm(a, b) {
 export function formatDistance(meters) {
   if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
   const km = meters / 1000;
-  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+  return `${km < 10 ? decimal(km) : Math.round(km)} km`;
 }
 
 // 45 -> "1 min", 700 -> "12 min", 4000 -> "1 h 7 min"
